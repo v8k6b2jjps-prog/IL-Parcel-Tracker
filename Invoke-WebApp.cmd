@@ -535,7 +535,7 @@ __HTML_START__
       return k ? String(o[k] ?? "").trim() : "";
     };
 
-    async function trackIsraelPost(item) {
+    async function trackIsraelPost_(item) {
       const url = `https://apimftprd.israelpost.co.il/MyPost-itemtrace/items/${encodeURIComponent(item)}/heb`;
       const rawJson = await fetchText(url, {
         headers: { "Accept": "application/json, text/plain, */*", "Ocp-Apim-Subscription-Key": IPOST_KEY }
@@ -547,6 +547,25 @@ __HTML_START__
       findEventArray(obj, bestRef);
       return { Found: bestRef.current.length > 0, Events: bestRef.current, Raw: rawJson };
     }
+	
+	async function trackIsraelPost(item) {
+	  const url = `https://apimftprd.israelpost.co.il/MyPost-itemtrace/items/${encodeURIComponent(item)}/heb`;
+	  const rawJson = await fetchText(url, {
+		headers: { "Accept": "application/json, text/plain, */*", "Ocp-Apim-Subscription-Key": IPOST_KEY }
+	  });
+	  if (!rawJson || !rawJson.trim()) return { Found: false, Events: [], Raw: "(empty response)" };
+	  let obj;
+	  try { obj = JSON.parse(rawJson); } catch { return { Found: false, Events: [], Raw: rawJson }; }
+
+	  const events = Array.isArray(obj.Maslul) ? obj.Maslul : [];
+	  return {
+		Found: events.length > 0,
+		Events: events,
+		Sender: obj.SenderName || "",
+		DeliveryType: obj.DeliveryTypeDesc || "",
+		Raw: rawJson
+	  };
+	}
 
     async function trackExelot(num) {
       const url = `https://apiv2p.exelot.com/api/v2/parcels/tracking/details/${encodeURIComponent(num)}`;
